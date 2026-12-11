@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sound It Out</title>
+<meta name="claude:search" content="Phonics reading practice for teens and adults learning to read English. Learners hear letter sounds in key words, blend words, read short sentences and spell what they hear. Simple large type, lesson by lesson.">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f6;--card:#fff;--ink:#14213d;--mute:#52607a;--accent:#1d4ed8;--on:#fff;--vowel:#b42318;--ok:#087443;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f172a;--card:#1c2740;--ink:#f1f5f9;--mute:#aab6cc;--accent:#93b4ff;--on:#0f172a;--vowel:#ff9d94;--ok:#6ee7a8;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f172a;--card:#1c2740;--ink:#f1f5f9;--mute:#aab6cc;--accent:#93b4ff;--on:#0f172a;--vowel:#ff9d94;--ok:#6ee7a8;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Lexend,Verdana,sans-serif}
+main{max-width:36rem;margin:auto;padding:1rem}
+h1{font-size:1.5rem;margin:.2rem 0 .8rem}
+button,select,input{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--accent);border-radius:10px;padding:.55rem .9rem;min-height:48px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.on{background:var(--accent);color:var(--on)}
+select{width:100%}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:.35rem;margin:.7rem 0}
+nav button{padding:.3rem;font-size:.95rem}
+.card{background:var(--card);border-radius:16px;padding:1.2rem;text-align:center}
+.big{font-size:3.5rem;font-weight:700;letter-spacing:.06em;margin:.5rem 0;overflow-wrap:anywhere}
+.sent{font-size:1.8rem;line-height:1.9}
+.sent button{border:0;padding:0 .2rem;min-height:0}
+.v{color:var(--vowel)}
+.row{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin-top:.8rem}
+input{width:100%;text-align:center;font-size:2rem}
+.mute{color:var(--mute);font-size:.9rem}
+.ok{color:var(--ok);font-weight:700}
+details{margin-top:1rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Sound It Out</h1>
+<select id="lesson" aria-label="Choose a lesson"></select>
+<nav id="tabs"></nav>
+<div class="card" id="view" aria-live="polite"></div>
+<div class="row"><button id="slow" aria-pressed="false">Slow voice</button></div>
+<p class="mute" id="score"></p>
+<details><summary>For the teacher</summary>
+<p>Start at lesson 1 and move on when a student reads and spells about 9 of 10 words without help. In “Sounds”, say each sound yourself (short and clean: “mmm”, not “muh”) and have the student repeat it. The computer voice only says the example word. In “Read”, the student tries first, then taps Hear it. Have them also write each spelled word on paper.</p>
+<p>This is practice, not a diagnosis. A student who struggles a lot may need a screening for dyslexia, vision or hearing.</p></details>
+</main>
+<script>
+const L=[
+["1. Short a","s sun,a apple,t top,p pen,n net,m map","at,sat,mat,map,tap,pan,man,ant","Sam sat.|Pam has a map.|A man sat at a mat."],
+["2. Short i","i igloo,d dog,g game,f fish,b bus,h hat","it,in,sit,big,pin,did,bag,fit","It is a big bag.|Sid did it fast.|Tim hid his pin."],
+["3. Short o and u","o octopus,u up,c cat,k key,r run,l leg","on,not,hot,job,up,bus,run,luck","Mom got on the bus.|It is not a hot cup.|Bob runs to his job."],
+["4. Short e","e egg,j jam,w win,v van,y yes,z zip","red,yes,get,ten,help,west,job,send","Yes, I can get help.|Send the text at ten.|Ben went west in a van."],
+["5. Two letters, one sound","sh ship,ch chat,th thumb,ck sock,ng ring","ship,shop,chat,much,that,with,back,long","I can chat with them.|She is at the shop.|That song is long."],
+["6. Silent e","a_e cake,i_e bike,o_e home,u_e cube","name,make,time,like,home,phone,use,five","My name is on the list.|I like to ride my bike.|I left my phone at home."]];
+const SIGHT="the,a,is,to,I,my,she,he,of,was,you,they";
+const modes=["Sounds","Read","Sentences","Spell"];
+let l=0,m=0,i=0,slow=false,done={};
+try{done=JSON.parse(localStorage.getItem("sio"))||{}}catch(e){}
+const $=id=>document.getElementById(id);
+function say(t){if(!window.speechSynthesis){$("score").textContent="This browser has no voice. Ask your teacher to read it.";return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=slow?.5:.85;speechSynthesis.speak(u)}
+const paint=w=>[...w].map(c=>/[aeiou]/i.test(c)?`<span class="v">${c}</span>`:c).join("");
+const items=()=>m===0?L[l][1].split(","):m===2?L[l][3].split("|"):L[l][2].split(",");
+function mark(key){done[key]=1;try{localStorage.setItem("sio",JSON.stringify(done))}catch(e){}score()}
+function score(){const n=L[l][2].split(",").filter(w=>done[l+w]).length;$("score").textContent=`Words you spelled in this lesson: ${n} of 8`}
+function btn(text,fn,cls){const b=document.createElement("button");b.textContent=text;b.className=cls||"";b.onclick=fn;return b}
+function show(){
+const list=items();i=(i+list.length)%list.length;const x=list[i],v=$("view");
+[...$("tabs").children].forEach((b,n)=>b.className=n===m?"on":"");
+const row=document.createElement("div");row.className="row";
+if(m===0){const[s,w]=x.split(" ");v.innerHTML=`<div class="big">${paint(s)}</div><p>as in <b>${w}</b></p>`;row.append(btn("Hear the word",()=>say(w),"on"))}
+if(m===1){v.innerHTML=`<p class="mute">Say each sound, then say the word.</p><div class="big">${paint(x)}</div>`;row.append(btn("Hear it",()=>say(x),"on"))}
+if(m===2){v.innerHTML=`<p class="mute">Read it. Tap a word if you are stuck.</p><p class="sent"></p>`;x.split(" ").forEach(w=>{const b=btn("",()=>say(w.replace(/[.,]/g,"")));b.innerHTML=paint(w);v.querySelector(".sent").append(b," ")});row.append(btn("Hear it all",()=>say(x),"on"))}
+if(m===3){v.innerHTML=`<p>Listen, then type the word.</p><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type the word"><p id="msg"></p>`;
+const check=()=>{const good=$("in").value.trim().toLowerCase()===x;$("msg").className=good?"ok":"";$("msg").innerHTML=good?"✓ You spelled it!":"Not yet. Listen again, sound by sound.";if(good)mark(l+x)};
+$("in").onkeydown=e=>{if(e.key==="Enter")check()};row.append(btn("Hear the word",()=>say(x),"on"),btn("Check",check),btn("Show me",()=>$("msg").textContent="The word is: "+x))}
+const nav=document.createElement("div");nav.className="row";nav.append(btn("Back",()=>{i--;show()}),btn("Next",()=>{i++;show()}));
+v.append(row,nav);
+if(m===2){const p=document.createElement("p");p.className="mute";p.textContent="Words to know by sight: "+SIGHT.replace(/,/g,", ");v.append(p)}
+score()}
+L.forEach((a,n)=>$("lesson").add(new Option(a[0],n)));
+$("lesson").onchange=e=>{l=+e.target.value;i=0;show()};
+modes.forEach((t,n)=>$("tabs").append(btn(t,()=>{m=n;i=0;show()})));
+$("slow").onclick=()=>{slow=!slow;$("slow").className=slow?"on":"";$("slow").setAttribute("aria-pressed",slow)};
+show();
+</script>
+</body>
+</html>
